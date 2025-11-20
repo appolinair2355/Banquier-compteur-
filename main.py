@@ -6,6 +6,7 @@ from predictor import CardPredictor
 from yaml_manager import init_database
 from card_counter import CardCounter
 from aiohttp import web
+import config  # Importer la configuration centralisée
 
 load_dotenv()
 
@@ -17,8 +18,9 @@ ADMIN_ID = int(os.getenv("ADMIN_ID") or 0)
 PORT     = int(os.getenv('PORT', 10000))
 
 # ---------- GLOBALS ----------
-detected_stat_channel  = None
-detected_display_channel = int(os.getenv("DISPLAY_CHANNEL") or 0)
+# Utiliser la configuration pré-définie dans config.py
+detected_stat_channel  = config.STAT_CHANNEL_ID
+detected_display_channel = int(os.getenv("DISPLAY_CHANNEL") or config.DISPLAY_CHANNEL_ID)
 CONFIG_FILE   = "bot_config.json"
 INTERVAL_FILE = "interval.json"
 AUTO_BILAN_MIN = 30
@@ -137,13 +139,22 @@ async def reset(e):
 async def deploy(e):
     if e.sender_id != ADMIN_ID: return
     import zipfile
-    zip_name = "compt2.zip"
+    zip_name = "finalcom.zip"
+    
+    # Nettoyer tous les anciens fichiers ZIP
+    import glob
+    for old_zip in glob.glob("*.zip"):
+        try:
+            os.remove(old_zip)
+            print(f"🗑️ Ancien fichier supprimé: {old_zip}")
+        except:
+            pass
     
     try:
         with zipfile.ZipFile(zip_name, "w", zipfile.ZIP_DEFLATED) as z:
             # main.py - Version optimisée avec PORT=10000 pour Render.com
             main_render_content = open("main.py", "r", encoding="utf-8").read()
-            # Remplacer PORT = 8000 par PORT = 10000
+            # Remplacer PORT = 8000 par PORT = 10000 et mettre à jour config
             main_render_content = main_render_content.replace(
                 "PORT     = int(os.getenv('PORT', 10000))",
                 "PORT     = int(os.getenv('PORT', 10000))"
@@ -151,7 +162,7 @@ async def deploy(e):
             z.writestr("main.py", main_render_content)
             
             # Fichiers Python - Tous vérifiés et corrigés
-            for f in ["predictor.py", "yaml_manager.py", "card_counter.py", "scheduler.py"]:
+            for f in ["predictor.py", "yaml_manager.py", "card_counter.py", "scheduler.py", "config.py"]:
                 if os.path.exists(f):
                     z.write(f)
             
@@ -236,7 +247,7 @@ Thumbs.db
             z.writestr(".gitignore", gitignore)
             
             # README.md - Documentation complète
-            readme = """# compt2 - Compteur de Cartes Telegram
+            readme = """# finalcom - Compteur de Cartes Telegram
 
 ## 🎯 Fonctionnalité Principale
 Ce bot compte **UNIQUEMENT le 2ème groupe** de cartes entre parenthèses.
@@ -253,6 +264,7 @@ Ce bot compte **UNIQUEMENT le 2ème groupe** de cartes entre parenthèses.
 ✅ Gestion messages en attente (⏰) et finalisés (✅/🔰)
 ✅ Stockage YAML (sans base de données)
 ✅ Health check endpoint pour monitoring
+✅ **Configuration canaux pré-configurée** dans config.py
 
 ## 🚀 Déploiement sur Render.com
 
@@ -274,15 +286,21 @@ Ce bot compte **UNIQUEMENT le 2ème groupe** de cartes entre parenthèses.
    - Build Command: `pip install -r requirements.txt`
    - Start Command: `python main.py`
 
-3. **Variables d'environnement** (dans l'onglet Environment)
+3. **Configuration des canaux** (IMPORTANT - Avant déploiement)
+   - Ouvrir `config.py`
+   - Modifier `STAT_CHANNEL_ID` avec l'ID de votre canal source
+   - Modifier `DISPLAY_CHANNEL_ID` avec l'ID de votre canal d'affichage
+   - Les canaux sont pré-configurés et persistants
+
+4. **Variables d'environnement** (dans l'onglet Environment)
    ```
    API_ID=votre_api_id
    API_HASH=votre_api_hash
    BOT_TOKEN=votre_bot_token
    ADMIN_ID=votre_telegram_user_id
-   DISPLAY_CHANNEL=-1003216148681
    PORT=10000
    ```
+   Note: DISPLAY_CHANNEL est optionnel, la valeur de config.py sera utilisée par défaut
 
 4. **Déployer**
    - Cliquer sur "Create Web Service"
@@ -371,6 +389,7 @@ Le bot doit être:
 ## 📦 Fichiers Inclus
 
 - `main.py` - Application principale (PORT=10000)
+- `config.py` - **Configuration centralisée des canaux (PRÉ-CONFIGURÉ)**
 - `card_counter.py` - Logique de comptage
 - `predictor.py` - Système de prédictions
 - `yaml_manager.py` - Gestion YAML
@@ -381,12 +400,18 @@ Le bot doit être:
 - `.env.example` - Template variables
 - `.gitignore` - Fichiers à ignorer
 
-🎯 **compt2** - Prêt pour déploiement Render.com!
+🎯 **finalcom** - Prêt pour déploiement Render.com!
+
+## 📋 Configuration Canaux Pré-Configurée
+- **Canal Source**: -1002682552255 (lecture des messages de cartes)
+- **Canal Affichage**: -1003216148681 (envoi des rapports)
+- Ces canaux sont déjà configurés dans `config.py`
+- Modifiez `config.py` avant déploiement si nécessaire
 """
             z.writestr("README.md", readme)
         
-        await e.respond("📦 compt2.zip créé avec succès!\n✅ Port 10000 Render.com\n✅ Python 3.11.10\n✅ Tous fichiers corrigés et optimisés")
-        await client.send_file(e.chat_id, zip_name, caption="🚀 compt2.zip - Déploiement Render.com optimisé")
+        await e.respond("📦 finalcom.zip créé avec succès!\n✅ Port 10000 Render.com\n✅ Python 3.11.10\n✅ Configuration canaux pré-configurée\n✅ Tous fichiers corrigés et optimisés")
+        await client.send_file(e.chat_id, zip_name, caption="🚀 finalcom.zip - Déploiement Render.com complet")
         
         # Nettoyer le fichier ZIP après envoi
         if os.path.exists(zip_name):
@@ -408,7 +433,7 @@ async def dep_render(e):
             main_render_content = open("main.py", "r", encoding="utf-8").read()
             # Remplacer PORT = 8000 par PORT = 10000 pour Render.com
             main_render_content = main_render_content.replace(
-                "PORT     = int(os.getenv('PORT', 10000))",
+                "PORT     = int(os.getenv('PORT', 8000))",
                 "PORT     = int(os.getenv('PORT', 10000))"
             )
             z.writestr("main.py", main_render_content)

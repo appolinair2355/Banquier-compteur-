@@ -1,4 +1,4 @@
-# compt2 - Compteur de Cartes Telegram
+# finalcom - Compteur de Cartes Telegram
 
 ## 🎯 Fonctionnalité Principale
 Ce bot compte **UNIQUEMENT le 2ème groupe** de cartes entre parenthèses.
@@ -15,6 +15,7 @@ Ce bot compte **UNIQUEMENT le 2ème groupe** de cartes entre parenthèses.
 ✅ Gestion messages en attente (⏰) et finalisés (✅/🔰)
 ✅ Stockage YAML (sans base de données)
 ✅ Health check endpoint pour monitoring
+✅ **Configuration canaux pré-configurée** dans config.py
 
 ## 🚀 Déploiement sur Render.com
 
@@ -36,15 +37,21 @@ Ce bot compte **UNIQUEMENT le 2ème groupe** de cartes entre parenthèses.
    - Build Command: `pip install -r requirements.txt`
    - Start Command: `python main.py`
 
-3. **Variables d'environnement** (dans l'onglet Environment)
+3. **Configuration des canaux** (IMPORTANT - Avant déploiement)
+   - Ouvrir `config.py`
+   - Modifier `STAT_CHANNEL_ID` avec l'ID de votre canal source
+   - Modifier `DISPLAY_CHANNEL_ID` avec l'ID de votre canal d'affichage
+   - Les canaux sont pré-configurés et persistants
+
+4. **Variables d'environnement** (dans l'onglet Environment)
    ```
    API_ID=votre_api_id
    API_HASH=votre_api_hash
    BOT_TOKEN=votre_bot_token
    ADMIN_ID=votre_telegram_user_id
-   DISPLAY_CHANNEL=-1003216148681
    PORT=10000
    ```
+   Note: DISPLAY_CHANNEL est optionnel, la valeur de config.py sera utilisée par défaut
 
 4. **Déployer**
    - Cliquer sur "Create Web Service"
@@ -133,6 +140,7 @@ Le bot doit être:
 ## 📦 Fichiers Inclus
 
 - `main.py` - Application principale (PORT=10000)
+- `config.py` - **Configuration centralisée des canaux (PRÉ-CONFIGURÉ)**
 - `card_counter.py` - Logique de comptage
 - `predictor.py` - Système de prédictions
 - `yaml_manager.py` - Gestion YAML
@@ -143,4 +151,10 @@ Le bot doit être:
 - `.env.example` - Template variables
 - `.gitignore` - Fichiers à ignorer
 
-🎯 **compt2** - Prêt pour déploiement Render.com!
+🎯 **finalcom** - Prêt pour déploiement Render.com!
+
+## 📋 Configuration Canaux Pré-Configurée
+- **Canal Source**: -1002682552255 (lecture des messages de cartes)
+- **Canal Affichage**: -1003216148681 (envoi des rapports)
+- Ces canaux sont déjà configurés dans `config.py`
+- Modifiez `config.py` avant déploiement si nécessaire
